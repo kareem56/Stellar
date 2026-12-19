@@ -45,6 +45,7 @@ ul.cl{list-style:none;margin:8px 0 0;padding:0}.cl li{margin:7px 0;padding-left:
   <button class="nv" onclick="document.querySelector('[data-r]').scrollIntoView({behavior:'smooth'})">◈<small>XAI</small></button>
   <button class="nv" onclick="document.getElementById('res-list')?.scrollIntoView({behavior:'smooth'})">❖<small>RAG·AI</small></button>
   <button class="nv" onclick="document.getElementById('cnn-res')?.scrollIntoView({behavior:'smooth'})">◉<small>CNN</small></button>
+  <button class="nv" onclick="document.getElementById('arch-card')?.scrollIntoView({behavior:'smooth'})">⬡<small>Arch</small></button>
   <button class="nv" id="th">◐<small>Theme</small></button>
 </nav>
 <main><header class="top"><div><span class="mut">Object Classification Intelligence</span><h1>STELLAR</h1></div><span><span class="chip" id="eng">…</span> <span id="dt" class="mut"></span></span></header>
@@ -248,6 +249,45 @@ $('#smp-next').onclick=()=>loadSample((curSample+1)%SAMPLES.length);
   g.appendChild(tmCard);
   g.appendChild(cnnCard);
 
+  const archCard=document.createElement('div');
+  archCard.className='card w12';
+  archCard.id='arch-card';
+  archCard.style.setProperty('--i',11);
+  archCard.innerHTML=`
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <div>
+        <h3>Model Architecture, Neurons &amp; Hyperparameters</h3>
+        <small class="mut" id="arch-sub">Live view of the selected model's internal structure</small>
+      </div>
+      <div class="row" style="margin-top:0;gap:6px" id="arch-quick">
+        <button class="bt" data-am="cnn" style="padding:5px 10px;font-size:12px">View CNN Arch</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px;align-items:stretch;gap:18px">
+      <div style="flex:1.3;min-width:290px;background:var(--tr);border:1px solid var(--bd);border-radius:16px;padding:12px;display:flex;align-items:center;justify-content:center" id="arch-svg"></div>
+      <div style="flex:1;min-width:260px" id="arch-meta" class="sm"></div>
+    </div>
+  `;
+
+  const prepCard=document.createElement('div');
+  prepCard.className='card w12';
+  prepCard.id='prep-card';
+  prepCard.style.setProperty('--i',12);
+  prepCard.innerHTML=`
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <div>
+        <h3>Data Preprocessing Pipeline &amp; SDSS17 Dataset Sample</h3>
+        <small class="mut">100,000 observations · 18 raw columns → 8 selected features · 70/15/15 stratified split</small>
+      </div>
+      <span class="chip">SDSS DR17</span>
+    </div>
+    <div id="prep-steps" class="row" style="margin-top:10px;gap:8px"></div>
+    <div style="overflow-x:auto;margin-top:12px" id="prep-table" class="sm mut">Loading dataset sample...</div>
+  `;
+
+  g.appendChild(archCard);
+  g.appendChild(prepCard);
+
   let lastPred='GALAXY', tmData=null, chatHistory=[];
   const featObj=()=>Object.fromEntries(F.map((f,i)=>[f[0],V[i]]));
 
@@ -423,6 +463,110 @@ $('#smp-next').onclick=()=>loadSample((curSample+1)%SAMPLES.length);
   fetch('/text-mining').then(r=>r.ok?r.json():null).then(d=>{
     if(d){tmData=d;renderTM('overall');}else{$('#tm-body').textContent='Text mining summary available when running live API.';}
   }).catch(()=>{$('#tm-body').textContent='Text mining summary available when running live API.';});
+  // ---- Architecture SVG & Preprocessing Showcase ----
+  const SVG_DEFS=`<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ac)"/></marker></defs>`;
+  const ARCH_DATA={
+    mlp:{name:'PyTorch MLP (Artificial Neural Network)',type:'Deep Learning · Feedforward',acc:'97.13% Test Acc · 96.74% F1',
+      how:'8 standardized SDSS features pass through 3 hidden Linear + ReLU layers (128 → 64 → 32) to output 3 class logits.',
+      params:[['Layers','8 → 128 → 64 → 32 → 3'],['Activation','ReLU + Softmax'],['Optimizer','Adam (lr=0.001)'],['Weight Decay','1e-4'],['Batch / Epochs','256 / 30']],
+      svg:()=>{const L=[8,7,5,4,3],X=[50,150,250,350,450],lbl=['Input (8)','Hidden 1 (128)','Hidden 2 (64)','Hidden 3 (32)','Output (3)'];
+        let s='';for(let i=0;i<L.length-1;i++){for(let a=0;a<L[i];a++){const y1=105-(L[i]-1)*11.5+a*23;for(let b=0;b<L[i+1];b++){const y2=105-(L[i+1]-1)*11.5+b*23;s+=`<line x1="${X[i]}" y1="${y1}" x2="${X[i+1]}" y2="${y2}" stroke="var(--bd)" stroke-width="0.8" opacity="0.7"/>`;}}}
+        L.forEach((n,i)=>{for(let a=0;a<n;a++){const y=105-(n-1)*11.5+a*23;s+=`<circle cx="${X[i]}" cy="${y}" r="6.5" fill="${i==0?'var(--c0)':i==4?'var(--c2)':'var(--g2)'}" stroke="var(--bg)" stroke-width="1.5"/>`;}
+          s+=`<text x="${X[i]}" y="206" text-anchor="middle" fill="var(--mut)" font-size="10.5" font-weight="600">${lbl[i]}</text>`;});
+        return `<svg viewBox="0 0 500 220" style="width:100%;max-height:225px">${s}</svg>`;}},
+    lstm:{name:'PyTorch LSTM (Recurrent Neural Network)',type:'Deep Learning · Sequence RNN',acc:'96.93% Test Acc · 96.47% F1',
+      how:'Treats the 8 SDSS features as an 8-step sequence (batch, 8, 1) through 2 stacked LSTM layers with Forget/Input/Output gates.',
+      params:[['Input Shape','(batch, 8, 1)'],['LSTM Layers','2 stacked (64 hidden)'],['Gates','Forget · Input · Output'],['Dropout','0.2'],['Optimizer','Adam (lr=0.001)']],
+      svg:()=>`<svg viewBox="0 0 500 215" style="width:100%;max-height:220px">${SVG_DEFS}
+        ${[0,1,2,3,4,5,6,7].map(i=>{const x=22+i*58;return`<rect x="${x}" y="148" width="40" height="24" rx="6" fill="var(--tr)" stroke="var(--c0)" stroke-width="1.2"/><text x="${x+20}" y="164" text-anchor="middle" fill="var(--ink)" font-size="10" font-weight="600">f${i+1}</text><line x1="${x+20}" y1="148" x2="${x+20}" y2="120" stroke="var(--ac)" stroke-width="1.4" marker-end="url(#arr)"/><rect x="${x}" y="76" width="40" height="40" rx="8" fill="var(--glow)" stroke="var(--g2)" stroke-width="1.4"/><text x="${x+20}" y="95" text-anchor="middle" fill="var(--ink)" font-size="10" font-weight="700">LSTM</text><text x="${x+20}" y="108" text-anchor="middle" fill="var(--mut)" font-size="8.5">f·i·o</text>${i<7?`<line x1="${x+40}" y1="96" x2="${x+56}" y2="96" stroke="var(--c1)" stroke-width="1.6" marker-end="url(#arr)"/>`:''}`;}).join('')}
+        <line x1="448" y1="76" x2="448" y2="52" stroke="var(--c2)" stroke-width="2" marker-end="url(#arr)"/>
+        <rect x="330" y="16" width="150" height="32" rx="10" fill="var(--g2)"/><text x="405" y="36" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Linear(64→3) Output</text>
+        <text x="250" y="198" text-anchor="middle" fill="var(--mut)" font-size="10.5">8-Step Feature Sequence → 2-Layer Stacked LSTM (64 hidden units)</text></svg>`},
+    gru:{name:'PyTorch GRU (Gated Recurrent Unit)',type:'Deep Learning · Sequence RNN',acc:'97.21% Test Acc · 96.79% F1',
+      how:'Lighter RNN than LSTM using 2 gates (Update & Reset) and a single hidden state across the 8-step feature sequence.',
+      params:[['Input Shape','(batch, 8, 1)'],['GRU Layers','2 stacked (64 hidden)'],['Gates','Update (z) + Reset (r)'],['Dropout','0.2'],['Optimizer','Adam (lr=0.001)']],
+      svg:()=>`<svg viewBox="0 0 500 215" style="width:100%;max-height:220px">${SVG_DEFS}
+        ${[0,1,2,3,4,5,6,7].map(i=>{const x=22+i*58;return`<rect x="${x}" y="148" width="40" height="24" rx="6" fill="var(--tr)" stroke="var(--c2)" stroke-width="1.2"/><text x="${x+20}" y="164" text-anchor="middle" fill="var(--ink)" font-size="10" font-weight="600">f${i+1}</text><line x1="${x+20}" y1="148" x2="${x+20}" y2="120" stroke="var(--ac)" stroke-width="1.4" marker-end="url(#arr)"/><rect x="${x}" y="76" width="40" height="40" rx="8" fill="var(--glow)" stroke="var(--c2)" stroke-width="1.4"/><text x="${x+20}" y="95" text-anchor="middle" fill="var(--ink)" font-size="10" font-weight="700">GRU</text><text x="${x+20}" y="108" text-anchor="middle" fill="var(--mut)" font-size="8.5">z · r</text>${i<7?`<line x1="${x+40}" y1="96" x2="${x+56}" y2="96" stroke="var(--c2)" stroke-width="1.6" marker-end="url(#arr)"/>`:''}`;}).join('')}
+        <line x1="448" y1="76" x2="448" y2="52" stroke="var(--c2)" stroke-width="2" marker-end="url(#arr)"/>
+        <rect x="330" y="16" width="150" height="32" rx="10" fill="var(--c2)"/><text x="405" y="36" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Linear(64→3) Output</text>
+        <text x="250" y="198" text-anchor="middle" fill="var(--mut)" font-size="10.5">8-Step Feature Sequence → 2-Layer Stacked GRU (2 gates, fewer params)</text></svg>`},
+    som:{name:'PyTorch Self-Organizing Map (SOM)',type:'Unsupervised + Label Mapping',acc:'93.25% Test Acc · 92.68% F1',
+      how:'10×10 competitive neuron grid trained purely unsupervised on [redshift, g-r] for 20,000 iterations, then mapped by majority class.',
+      params:[['Grid Size','10 × 10 (100 neurons)'],['Inputs','redshift, green - red'],['Iterations','20,000'],['Initial LR / σ','0.5 / 3.0'],['Labeling','Majority-vote BMU']],
+      svg:()=>{let g='';for(let r=0;r<6;r++)for(let c=0;c<6;c++){const b=r==2&&c==3;g+=`<rect x="${205+c*25}" y="${22+r*25}" width="21" height="21" rx="4" fill="${b?'var(--g2)':c<2?'var(--c1)':'var(--c0)'}" opacity="${b?1:.55}" ${b?'stroke="var(--ink)" stroke-width="2.2"':''}/>`;}
+        return `<svg viewBox="0 0 500 205" style="width:100%;max-height:215px">${SVG_DEFS}<rect x="24" y="66" width="124" height="58" rx="12" fill="var(--tr)" stroke="var(--bd)" stroke-width="1.3"/><text x="86" y="91" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="600">[redshift, g − r]</text><text x="86" y="109" text-anchor="middle" fill="var(--mut)" font-size="10">2D Input Vector</text><line x1="148" y1="95" x2="196" y2="95" stroke="var(--ac)" stroke-width="2" marker-end="url(#arr)"/>${g}<text x="278" y="192" text-anchor="middle" fill="var(--mut)" font-size="10.5">10×10 Competitive Neuron Grid (BMU Highlighted)</text></svg>`;}},
+    cnn:{name:'PyTorch StellarCNN (Space Vision)',type:'Deep Learning · Computer Vision',acc:'87.00% Test Acc · 87.00% F1',
+      how:'4 Conv2d+BatchNorm+ReLU blocks extract spatial morphology (extended galaxy halo vs compact star PSF) from 96×96 RGB cutouts.',
+      params:[['Input','96 × 96 × 3 RGB'],['Conv Channels','32 → 64 → 128 → 128'],['Pooling','MaxPool(2) + AdaptiveAvg'],['Optimizer','AdamW + CosineAnneal'],['Visual XAI','Grad-CAM (Layer 14)']],
+      svg:()=>`<svg viewBox="0 0 520 200" style="width:100%;max-height:210px">${SVG_DEFS}
+        ${[['96×96×3','Input',16,74,'var(--c1)'],['48×48×32','Conv 1',100,64,'var(--c0)'],['24×24×64','Conv 2',184,54,'var(--c0)'],['12×12×128','Conv 3',268,46,'var(--g2)'],['12×12×128','Conv 4',352,46,'var(--g2)'],['GAP → 2','Output',436,36,'var(--c2)']].map(([dim,lbl,x,h,c],i)=>`<rect x="${x}" y="${90-h/2}" width="64" height="${h}" rx="8" fill="${c}" opacity=".9"/><text x="${x+32}" y="94" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">${lbl}</text><text x="${x+32}" y="${90+h/2+14}" text-anchor="middle" fill="var(--mut)" font-size="9">${dim}</text>${i<5?`<line x1="${x+64}" y1="90" x2="${x+82}" y2="90" stroke="var(--ac)" stroke-width="1.5" marker-end="url(#arr)"/>`:''}`).join('')}
+        <text x="260" y="184" text-anchor="middle" fill="var(--mut)" font-size="10.5">4-Block CNN Hierarchy → Grad-CAM Heatmap + GALAXY / STAR</text></svg>`},
+    rf:{name:'Random Forest Classifier',type:'Classical ML · Ensemble',acc:'97.95% Test Acc · 97.62% F1',
+      how:'Ensemble of decorrelated decision trees trained on bootstrap samples; final prediction is the majority probability across all trees.',
+      params:[['Tuning','RandomizedSearchCV (3-Fold)'],['Metric','Macro F1-Score'],['Imputer','Median'],['Class Weight','Balanced'],['XAI','TreeSHAP']],
+      svg:()=>`<svg viewBox="0 0 500 200" style="width:100%;max-height:210px">${SVG_DEFS}
+        ${[0,1,2].map(i=>`<rect x="${28+i*158}" y="22" width="128" height="72" rx="12" fill="var(--tr)" stroke="var(--g2)" stroke-width="1.3"/><text x="${92+i*158}" y="53" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="700">Decision Tree ${i+1}</text><text x="${92+i*158}" y="73" text-anchor="middle" fill="var(--mut)" font-size="10">Bootstrap + Splits</text><line x1="${92+i*158}" y1="94" x2="250" y2="136" stroke="var(--ac)" stroke-width="1.6" marker-end="url(#arr)"/>`).join('')}
+        <rect x="145" y="140" width="210" height="36" rx="10" fill="var(--g2)"/><text x="250" y="162" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Soft Voting → GALAXY / QSO / STAR</text></svg>`},
+    svm:{name:'Support Vector Machine (RBF)',type:'Classical ML · Kernel Margin',acc:'97.12% Test Acc · 96.70% F1',
+      how:'Projects standardized 8D features into a high-dimensional space via RBF kernel to find maximum-margin separating hyperplanes.',
+      params:[['Kernel','RBF (Non-linear)'],['C','30.0 (tuned)'],['Gamma','scale'],['Scaler','StandardScaler'],['Calibration','Platt (probability=True)']],
+      svg:()=>`<svg viewBox="0 0 500 200" style="width:100%;max-height:210px">
+        <path d="M 55 155 Q 250 18 445 145" fill="none" stroke="var(--g2)" stroke-width="3"/>
+        <path d="M 55 130 Q 250 -7 445 120" fill="none" stroke="var(--bd)" stroke-dasharray="5 4"/>
+        <path d="M 55 180 Q 250 43 445 170" fill="none" stroke="var(--bd)" stroke-dasharray="5 4"/>
+        ${[[115,62,'var(--c0)'],[160,46,'var(--c0)'],[215,52,'var(--c0)'],[305,122,'var(--c1)'],[355,148,'var(--c1)'],[235,134,'var(--c2)']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="6.5" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')}
+        <text x="250" y="190" text-anchor="middle" fill="var(--mut)" font-size="10.5">Non-linear RBF Maximum-Margin Boundary</text></svg>`},
+    knn:{name:'K-Nearest Neighbors (KNN)',type:'Classical ML · Instance-Based',acc:'93.96% Test Acc · 93.30% F1',
+      how:'Classifies each new astronomical object by finding its k=5 closest neighbors in standardized 8D space weighted by inverse distance.',
+      params:[['k (Neighbors)','5 (tuned)'],['Weights','distance'],['Scaler','StandardScaler'],['Metric','Euclidean'],['XAI','Perturbation']],
+      svg:()=>`<svg viewBox="0 0 500 200" style="width:100%;max-height:210px">
+        <circle cx="250" cy="92" r="66" fill="var(--glow)" stroke="var(--g2)" stroke-dasharray="5 4"/>
+        <circle cx="250" cy="92" r="8" fill="var(--ink)"/><text x="250" y="76" text-anchor="middle" fill="var(--ink)" font-size="10.5" font-weight="700">Query</text>
+        ${[[218,68,'var(--c0)'],[278,72,'var(--c0)'],[226,126,'var(--c0)'],[286,114,'var(--c1)'],[200,104,'var(--c0)']].map(([x,y,c])=>`<line x1="250" y1="92" x2="${x}" y2="${y}" stroke="var(--mut)" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="6.5" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')}
+        <text x="250" y="186" text-anchor="middle" fill="var(--mut)" font-size="10.5">k=5 Nearest Neighbors (Distance-Weighted Vote)</text></svg>`},
+    kmeans:{name:'K-Means Clustering (Unsupervised)',type:'Unsupervised + Label Mapping',acc:'85.59% Test Acc · 83.98% F1',
+      how:'Groups objects into 48 clusters using 6 physical photometry+redshift features (excluding sky coordinates α, δ), mapped by majority vote.',
+      params:[['Clusters (k)','48 (tuned)'],['Features','6 physical (no α, δ)'],['Clipping','1st–99th percentile'],['Scaler','StandardScaler'],['Labeling','Majority-vote']],
+      svg:()=>`<svg viewBox="0 0 500 200" style="width:100%;max-height:210px">
+        ${[[115,82,'var(--c0)','Cluster A (GALAXY)'],[250,65,'var(--c1)','Cluster B (QSO)'],[385,102,'var(--c2)','Cluster C (STAR)']].map(([x,y,c,l])=>`<circle cx="${x}" cy="${y}" r="44" fill="${c}" opacity=".16" stroke="${c}" stroke-width="1.5"/><polygon points="${x},${y-8} ${x-7},${y+6} ${x+7},${y+6}" fill="${c}"/><text x="${x}" y="${y+58}" text-anchor="middle" fill="var(--mut)" font-size="10" font-weight="600">${l}</text>`).join('')}
+        <text x="250" y="188" text-anchor="middle" fill="var(--mut)" font-size="10.5">48 Unsupervised Centroids → Majority-Vote Class Mapping</text></svg>`},
+    dt:{name:'Decision Tree Classifier',type:'Classical ML · Rule Tree',acc:'97.17% Test Acc · 96.77% F1',
+      how:'Learns hierarchical if-else thresholds (e.g. redshift splits) to separate GALAXY, QSO, and STAR cleanly.',
+      params:[['Criterion','gini / entropy'],['Class Weight','Balanced'],['Tuning','RandomizedSearchCV'],['XAI','TreeSHAP']],
+      svg:()=>`<svg viewBox="0 0 500 190" style="width:100%;max-height:200px">${SVG_DEFS}<rect x="175" y="18" width="150" height="34" rx="8" fill="var(--g2)"/><text x="250" y="39" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">redshift &lt; 0.003?</text><line x1="215" y1="52" x2="130" y2="105" stroke="var(--ac)" stroke-width="1.6" marker-end="url(#arr)"/><line x1="285" y1="52" x2="370" y2="105" stroke="var(--ac)" stroke-width="1.6" marker-end="url(#arr)"/><rect x="65" y="108" width="130" height="34" rx="8" fill="var(--c2)"/><text x="130" y="129" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">STAR</text><rect x="305" y="108" width="130" height="34" rx="8" fill="var(--tr)" stroke="var(--c0)" stroke-width="1.4"/><text x="370" y="129" text-anchor="middle" fill="var(--ink)" font-size="10.5" font-weight="600">g − r &amp; u splits →</text></svg>`},
+    lr:{name:'Logistic Regression',type:'Classical ML · Linear',acc:'95.53% Test Acc · 94.96% F1',
+      how:'Multinomial linear model computing weighted sums of standardized features passed through Softmax.',
+      params:[['Max Iter','3000'],['Class Weight','Balanced'],['Scaler','StandardScaler'],['XAI','Exact Coef × X']],
+      svg:()=>`<svg viewBox="0 0 500 185" style="width:100%;max-height:195px">${SVG_DEFS}<rect x="30" y="55" width="125" height="68" rx="10" fill="var(--tr)" stroke="var(--bd)" stroke-width="1.3"/><text x="92" y="93" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="600">8 Scaled Feats</text><line x1="155" y1="89" x2="205" y2="89" stroke="var(--ac)" stroke-width="2" marker-end="url(#arr)"/><rect x="208" y="55" width="105" height="68" rx="10" fill="var(--glow)" stroke="var(--g2)" stroke-width="1.4"/><text x="260" y="93" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="700">W·x + b</text><line x1="313" y1="89" x2="362" y2="89" stroke="var(--ac)" stroke-width="2" marker-end="url(#arr)"/><rect x="365" y="55" width="105" height="68" rx="10" fill="var(--g2)"/><text x="417" y="93" text-anchor="middle" fill="#fff" font-size="11" font-weight="600">Softmax (3)</text></svg>`},
+    nb:{name:'Gaussian Naive Bayes',type:'Classical ML · Probabilistic',acc:'92.34% Test Acc · 91.48% F1',
+      how:'Models each feature per class as an independent Gaussian distribution and applies Bayes rule.',
+      params:[['Likelihood','Gaussian'],['Scaler','StandardScaler'],['Tuning','var_smoothing'],['XAI','Exact Log-Likelihood']],
+      svg:()=>`<svg viewBox="0 0 500 190" style="width:100%;max-height:200px"><path d="M 45 148 Q 135 22 225 148" fill="none" stroke="var(--c0)" stroke-width="2.5"/><path d="M 160 148 Q 250 38 340 148" fill="none" stroke="var(--c1)" stroke-width="2.5"/><path d="M 275 148 Q 365 28 455 148" fill="none" stroke="var(--c2)" stroke-width="2.5"/><text x="250" y="176" text-anchor="middle" fill="var(--mut)" font-size="10.5">Independent Per-Class Gaussian Feature Likelihoods</text></svg>`}
+  };
+
+  function renderArch(key){
+    const a=ARCH_DATA[key]||ARCH_DATA.rf;
+    $('#arch-sub').textContent=`${a.name} · ${a.type} · ${a.acc}`;
+    $('#arch-svg').innerHTML=a.svg();
+    $('#arch-meta').innerHTML=`
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">${a.name}</div>
+      <p class="mut" style="margin:0 0 10px">${a.how}</p>
+      <div style="font-weight:600;font-size:12px;margin-bottom:4px">Hyperparameters &amp; Config:</div>
+      <div>${a.params.map(([k,v])=>`<span class="tag"><b>${k}:</b> ${v}</span>`).join('')}</div>
+    `;
+  }
+  renderArch('rf');
+  document.querySelector('#arch-quick button').onclick=()=>renderArch('cnn');
+
+  const origRenderArch=render;
+  render=function(r){origRenderArch(r);renderArch(M);};
+
+  fetch('/dataset-sample').then(r=>r.ok?r.json():null).then(d=>{
+    if(!d){$('#prep-table').textContent='Dataset sample available when running live API.';return;}
+    $('#prep-steps').innerHTML=d.steps.map((s,i)=>`<span class="tag"><b>${i+1}.</b> ${s}</span>`).join('');
+    const cols=['alpha','delta','ultraviolet','green','red','infrared_1','infrared_2','redshift','class'];
+    $('#prep-table').innerHTML=`<table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr>${cols.map(c=>`<th style="padding:6px 8px;border-bottom:1px solid var(--bd)">${c}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r=>`<tr>${cols.map(c=>`<td style="padding:6px 8px;border-bottom:1px solid var(--tr);${c=='class'?'font-weight:700;color:var(--ac)':''}">${r[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  }).catch(()=>{$('#prep-table').textContent='Dataset sample available when running live API.';});
 })();
 // ---- start: use the live API if it answers, otherwise the demo engine ----
 (async()=>{E=demo;if(location.protocol.startsWith('http')){try{const h=await fetch('/health');if(h.ok)E=live}catch(e){}}

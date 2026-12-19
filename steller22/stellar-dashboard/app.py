@@ -339,6 +339,35 @@ def health():
     return {"status": "ok", "classes": CLASSES, "models": ALL_MODELS, "cnn_classes": CNN_CLASSES}
 
 
+@app.get("/dataset-sample")
+def dataset_sample():
+    from src.config import STAR_DATA_PATH
+    if not os.path.exists(STAR_DATA_PATH):
+        raise HTTPException(404, "star_classification.csv not found")
+    df_s = pd.read_csv(STAR_DATA_PATH, nrows=300)
+    df_s = df_s.rename(columns={"u": "ultraviolet", "g": "green", "r": "red", "i": "infrared_1", "z": "infrared_2"})
+    cols = ["alpha", "delta", "ultraviolet", "green", "red", "infrared_1", "infrared_2", "redshift", "class"]
+    rows = []
+    for cls in ["GALAXY", "QSO", "STAR"]:
+        sub = df_s[df_s["class"] == cls][cols].head(2)
+        for _, r in sub.iterrows():
+            rows.append({k: (round(float(r[k]), 4) if k != "class" else str(r[k])) for k in cols})
+    return {
+        "total_rows": 100000,
+        "raw_columns": 18,
+        "selected_features": 8,
+        "split": {"train": 70000, "val": 15000, "test": 15000},
+        "steps": [
+            "Drop 8 non-predictive ID columns (obj_ID, spec_obj_ID, run_ID, rerun_ID, field_ID, fiber_ID, plate, cam_col)",
+            "Replace -9999 sentinel values in ultraviolet, green, infrared_2 with training median",
+            "Feature selection via Chi-Square & ANOVA F-test -> 8 core features",
+            "Stratified 70% / 15% / 15% split (random_state=42)",
+            "StandardScaler fitted on training set only (plus 1st-99th percentile clipping for SOM & K-Means)",
+        ],
+        "rows": rows,
+    }
+
+
 @app.post("/predict")
 def predict(r: Req):
     p = proba(r.model, frame([r.features]))[0]
