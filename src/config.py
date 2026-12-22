@@ -11,6 +11,7 @@ DATA_DIR = os.path.join(ROOT_DIR, "data")
 RAW_DATA_DIR = os.path.join(DATA_DIR, "raw")
 PROCESSED_DATA_DIR = os.path.join(DATA_DIR, "processed")
 CACHE_DIR = os.path.join(DATA_DIR, "cache", "retrieval_cache")
+FASTEMBED_CACHE_DIR = os.path.join(DATA_DIR, "cache", "fastembed_cache")
 
 STAR_DATA_PATH = os.path.join(RAW_DATA_DIR, "star_classification.csv")
 CORPUS_RAW_PATH = os.path.join(RAW_DATA_DIR, "astroexplain_research_corpus.csv")

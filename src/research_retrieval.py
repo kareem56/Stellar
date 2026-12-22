@@ -12,7 +12,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from fastembed import TextEmbedding
 
-from src.config import CACHE_DIR, CHUNKS_PATH, DEFAULT_EMBED_MODEL
+from src.config import CACHE_DIR, CHUNKS_PATH, DEFAULT_EMBED_MODEL, FASTEMBED_CACHE_DIR
 
 
 class ResearchRetriever:
@@ -63,7 +63,8 @@ class ResearchRetriever:
 
     def _get_embedder(self):
         if self.embedder is None:
-            self.embedder = TextEmbedding(model_name=self.embed_model_name)
+            os.makedirs(FASTEMBED_CACHE_DIR, exist_ok=True)
+            self.embedder = TextEmbedding(model_name=self.embed_model_name, cache_dir=FASTEMBED_CACHE_DIR)
         return self.embedder
 
     def search(self, query: str, top_k: int = 5, candidate_pool: int = 80, topic_hint: str | None = None) -> list[dict]:
