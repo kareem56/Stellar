@@ -52,6 +52,16 @@ This project was built collaboratively by:
 - **Interactive Model Architecture & Hyperparameters (`⬡ Arch`):** Dynamically renders SVG neuron/layer diagrams (MLP 8→128→64→32→3, LSTM/GRU 8-step sequence gates, 4-block CNN hierarchy, 10×10 SOM grid, SVM margin, KNN neighbors, RF ensemble) alongside exact hyperparameters for all 12 models.
 - **Data Preprocessing & Dataset Sample (`GET /dataset-sample`):** Displays the 5-step cleaning/feature-selection pipeline (`100,000` rows → `8` features, `70/15/15` split) with a live sample table from `star_classification.csv`.
 
+<div align="center">
+  <img src="docs/assets/arch_mlp.jpg" alt="PyTorch MLP Architecture" width="48%"/>
+  <img src="docs/assets/arch_gru.png" alt="PyTorch GRU Architecture" width="48%"/>
+  <br/><br/>
+  <img src="docs/assets/arch_cnn.png" alt="PyTorch StellarCNN Architecture" width="48%"/>
+  <img src="docs/assets/arch_som.png" alt="PyTorch SOM Architecture" width="48%"/>
+  <br/>
+  <sub><i><b>Interactive Architecture Explorer (Light &amp; Dark Modes):</b> Live neuron/layer diagrams and hyperparameters for MLP, GRU, CNN, SOM, and all 12 models.</i></sub>
+</div>
+
 ---
 
 ## System Architecture
