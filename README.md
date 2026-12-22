@@ -48,6 +48,10 @@ This project was built collaboratively by:
   <sub><i><b>Space Image Vision (4-Block CNN · 96×96):</b> Real SDSS telescope cutout classification (GALAXY vs STAR) with smooth Grad-CAM heatmap and quantitative morphology XAI.</i></sub>
 </div>
 
+### Live Architecture, Neurons & Preprocessing Explorer
+- **Interactive Model Architecture & Hyperparameters (`⬡ Arch`):** Dynamically renders SVG neuron/layer diagrams (MLP 8→128→64→32→3, LSTM/GRU 8-step sequence gates, 4-block CNN hierarchy, 10×10 SOM grid, SVM margin, KNN neighbors, RF ensemble) alongside exact hyperparameters for all 12 models.
+- **Data Preprocessing & Dataset Sample (`GET /dataset-sample`):** Displays the 5-step cleaning/feature-selection pipeline (`100,000` rows → `8` features, `70/15/15` split) with a live sample table from `star_classification.csv`.
+
 ---
 
 ## System Architecture
