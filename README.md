@@ -21,7 +21,7 @@
 This project was built collaboratively by:
 - **Kareem Ahmed** ([@kareem56](https://github.com/kareem56))
 - **Jana Muhammad** ([@jana-ds-da](https://github.com/jana-ds-da))
-- **Mahmoud Samy** 
+- **Mahmoud Samy** ([@mahmoud-samy7788](https://github.com/mahmoud-samy7788))
 
 ---
 
