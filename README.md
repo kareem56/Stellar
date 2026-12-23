@@ -19,8 +19,9 @@
 ## Team & Contributors
 
 This project was built collaboratively by:
-- **Kareem** ([@kareem56](https://github.com/kareem56))
+- **Kareem Ahmed** ([@kareem56](https://github.com/kareem56))
 - **Jana Muhammad** ([@jana-ds-da](https://github.com/jana-ds-da))
+- **Mahmoud Samy** 
 
 ---
 
