@@ -1,6 +1,6 @@
 <div align="center">
 
-# STELLER — Multimodal Astrophysics Classification, XAI, Hybrid RAG & Local LLM
+# STELLAR — Multimodal Astrophysics Classification, XAI, Hybrid RAG & Local LLM
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-MLP%20%7C%20LSTM%20%7C%20GRU%20%7C%20SOM%20%7C%20CNN-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
